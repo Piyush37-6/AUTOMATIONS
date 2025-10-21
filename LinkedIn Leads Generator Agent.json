@@ -1,0 +1,224 @@
+{
+  "name": "LinkedIn Leads Generator Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "8b30b9b7-bb24-4a13-9d30-f3d4a69e8e9d",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -16,
+        -160
+      ],
+      "webhookId": "b80101be-7ac3-487c-9c84-8bbcbb56980d"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a LinkedIn leads generation assistant. Your role is to help users find and manage potential leads on LinkedIn. You can search for people, companies, and posts. When asked to find leads, gather relevant information like job titles, companies, locations, and industries. Present the information in a clear, organized manner.",
+          "maxIterations": 10,
+          "returnIntermediateSteps": false,
+          "passthroughBinaryImages": true,
+          "enableStreaming": true
+        }
+      },
+      "id": "f71681db-c9ca-4eff-95ae-692b7b0bd972",
+      "name": "LinkedIn Leads Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        256,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "id": "d5a77895-b214-40b3-9cd5-0daff4ad8544",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -16,
+        256
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "gmUqV0kUaG3xmegC",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "acf5c237-14c8-40c7-9c1e-70a0161aa1cb",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        336,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "additionalFields": {}
+      },
+      "id": "116e51fd-75db-4b39-9800-46c7c37cfc93",
+      "name": "LinkedIn Tool",
+      "type": "n8n-nodes-base.linkedInTool",
+      "typeVersion": 1,
+      "position": [
+        720,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "content": "📱 CHAT TRIGGER\n\nStarts the workflow when users interact with the chat interface.\n\n✅ No credentials required\n\nThis provides the chat UI where users can ask questions about LinkedIn leads.",
+        "height": 200,
+        "width": 300,
+        "color": 3
+      },
+      "id": "1bf1d7f3-be4b-4bf5-8c99-6cbbe306388b",
+      "name": "Chat Trigger Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        -368
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🤖 AI AGENT\n\nThe main orchestrator that processes user requests and coordinates with tools.\n\n✅ No credentials required\n\nConfigured with a system message to act as a LinkedIn leads generation assistant.",
+        "height": 220,
+        "width": 300,
+        "color": 6
+      },
+      "id": "2c2bd15c-0690-4f4c-8d1e-9ba01f1dd649",
+      "name": "AI Agent Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "🧠 OPENAI CHAT MODEL\n\nProvides the AI language model for understanding and generating responses.\n\n🔑 Credentials Required:\n- OpenAI API account\n- API key from platform.openai.com\n\nUsing GPT-4 for intelligent lead generation assistance.",
+        "height": 272,
+        "width": 300,
+        "color": 4
+      },
+      "id": "a69c0d9e-d0e1-4f39-9edc-b3661951f00d",
+      "name": "OpenAI Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "content": "💾 SIMPLE MEMORY\n\nStores conversation history so the agent remembers context across messages.\n\n✅ No credentials required\n\nKeeps the last 5 messages in memory for context-aware responses.",
+        "height": 220,
+        "width": 300,
+        "color": 7
+      },
+      "id": "50e4acac-f9dc-4e32-bead-9a412aaac0b6",
+      "name": "Memory Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        288,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "content": "💼 LINKEDIN TOOL\n\nEnables the agent to search LinkedIn for people, companies, and posts.\n\n🔑 Credentials Required:\n- LinkedIn OAuth2 credentials\n- App created in LinkedIn Developer Portal\n- Client ID and Client Secret\n\nThis tool allows searching for leads based on job titles, companies, locations, and more.",
+        "height": 308,
+        "width": 300,
+        "color": 2
+      },
+      "id": "c0dcbafa-52b2-470c-bea9-0e0fda66f809",
+      "name": "LinkedIn Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        832,
+        48
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn Leads Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "LinkedIn Leads Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "LinkedIn Leads Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "LinkedIn Leads Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "48320808-1da8-453f-adc0-545b6d1465e2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0727709ce9c4fed2c7a65217b4b213d4418d031d787a906d13bd54be19b3299f"
+  },
+  "id": "UiuFBKl9WR6OrQYy",
+  "tags": []
+}

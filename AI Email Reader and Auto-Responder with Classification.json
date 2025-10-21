@@ -1,0 +1,269 @@
+{
+  "name": "AI Email Reader and Auto-Responder with Classification",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "id": "dee085d2-e7a8-4bf4-a3a3-be7d2ec85618",
+      "name": "When Email Arrives",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        144,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "emailCategory",
+              "value": "unclassified",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "senderEmail",
+              "value": "={{ $json.from }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "emailSubject",
+              "value": "={{ $json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "emailBody",
+              "value": "={{ $json.textPlain || $json.textHtml }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "1478b9b2-8ced-4811-9ee2-62aa3376a1fa",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        368,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Incoming Email:\nFrom: {{ $json.senderEmail }}\nSubject: {{ $json.emailSubject }}\nBody: {{ $json.emailBody }}\n\nPlease:\n1. Classify this email into one of these categories: urgent, important, general, spam, promotional\n2. Generate an appropriate response\n3. Send the reply using the Gmail tool",
+        "options": {
+          "systemMessage": "You are an intelligent email assistant that reads incoming emails, classifies them into categories (urgent, important, general, spam, promotional), and generates appropriate responses. For each email:\n1. Analyze the sender, subject, and content\n2. Classify the email into one of these categories: urgent, important, general, spam, promotional\n3. Generate a professional and contextually appropriate response\n4. Use the Gmail Send Reply Tool to send the response back to the sender\n\nBe polite, professional, and ensure responses match the tone and urgency of the incoming email."
+        }
+      },
+      "id": "ad49f4ad-4d42-45ec-8959-12e39c9c608b",
+      "name": "Email Classification and Response Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "id": "b7cca1e3-ad09-4abb-a96e-16dd8225354e",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        592,
+        208
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "gmUqV0kUaG3xmegC",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "137c3a3b-af91-4ddd-be38-124d48d62378",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $fromAI('messageId', 'The ID of the email message to reply to') }}",
+        "message": "={{ $fromAI('reply_message', 'The reply message content') }}",
+        "options": {}
+      },
+      "id": "56b7717d-b7d1-4cf9-a142-f3a78468830a",
+      "name": "Gmail Send Reply Tool",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        848,
+        208
+      ],
+      "webhookId": "c42885e6-72e4-464b-8ec2-df40998f67f1"
+    },
+    {
+      "parameters": {
+        "content": "## 📧 AI Email Auto-Responder\n\nThis workflow automatically:\n1. **Monitors** your Gmail inbox for new emails\n2. **Classifies** each email into categories\n3. **Generates** intelligent responses\n4. **Sends** replies automatically\n\nThe AI analyzes sender, subject, and content to provide contextually appropriate responses.",
+        "height": 348,
+        "width": 320,
+        "color": 2
+      },
+      "id": "1163fe99-5213-4be8-ae20-3d142d6cc01c",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1072,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🔐 Credentials Required\n\n**Gmail OAuth2:**\n- Gmail Trigger node\n- Gmail Send Reply Tool\n\n**OpenAI API:**\n- OpenAI Chat Model\n\nBoth credentials must be configured before activating this workflow.",
+        "height": 200,
+        "width": 300,
+        "color": 3
+      },
+      "id": "1615e1f1-66bc-409b-9473-8f40a34836be",
+      "name": "Credentials Required",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        176,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🏷️ Email Categories\n\nThe AI classifies emails into:\n- **Urgent** - Requires immediate attention\n- **Important** - High priority matters\n- **General** - Standard correspondence\n- **Spam** - Unwanted messages\n- **Promotional** - Marketing content\n\nResponses are tailored to match the category and tone.",
+        "height": 220,
+        "width": 300,
+        "color": 4
+      },
+      "id": "a35301f8-45ad-495b-85ae-651092972da7",
+      "name": "Email Classification",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        112,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🤖 AI Agent Components\n\n**Language Model:** GPT-4.1-mini\n- Powers the classification and response generation\n\n**Memory:** Conversation Buffer\n- Maintains context across email threads\n\n**Tool:** Gmail Reply\n- Sends responses back to senders\n\nThe agent uses AI to determine message IDs and compose replies dynamically.",
+        "height": 368,
+        "width": 320,
+        "color": 5
+      },
+      "id": "38e2a510-866a-46f5-aa4d-dd808aacfe53",
+      "name": "AI Agent Details",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        592,
+        -416
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Email Arrives": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Email Classification and Response Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Email Classification and Response Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Email Classification and Response Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Send Reply Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Email Classification and Response Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1e207c14-1c6f-43d5-acd4-278ad0cbd40b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0727709ce9c4fed2c7a65217b4b213d4418d031d787a906d13bd54be19b3299f"
+  },
+  "id": "OMrkIYjORSvMwysq",
+  "tags": []
+}

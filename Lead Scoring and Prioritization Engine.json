@@ -1,0 +1,305 @@
+{
+  "name": "Lead Scoring and Prioritization Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "55514cb5-415e-4f21-9923-4552b86cf913",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -688,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "crmApiUrl",
+              "value": "<__PLACEHOLDER_VALUE__CRM API endpoint URL__>",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "websiteLogsApiUrl",
+              "value": "<__PLACEHOLDER_VALUE__Website logs API endpoint URL__>",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "emailEngagementApiUrl",
+              "value": "<__PLACEHOLDER_VALUE__Email engagement API endpoint URL__>",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "c21f9c05-90ce-4e8f-ad3e-42fdd2aa43d0",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -464,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Workflow Configuration').first().json.crmApiUrl }}",
+        "options": {}
+      },
+      "id": "85335605-34dc-4834-bef1-40a09150f0db",
+      "name": "Get CRM Data",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -240,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Workflow Configuration').first().json.websiteLogsApiUrl }}",
+        "options": {}
+      },
+      "id": "a83a8976-2cb0-4be9-b496-eb93f46a1b43",
+      "name": "Get Website Interaction Logs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -240,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Workflow Configuration').first().json.emailEngagementApiUrl }}",
+        "options": {}
+      },
+      "id": "a7aad4ef-47c8-4c35-952c-7d5a933153c3",
+      "name": "Get Email Engagement Data",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -240,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get data from all three input nodes\nconst crmData = $input.first().json;\nconst websiteLogs = $input.all()[1]?.json || [];\nconst emailEngagement = $input.all()[2]?.json || [];\n\n// Create a map to merge data by lead ID or email\nconst leadsMap = new Map();\n\n// Process CRM data\nif (Array.isArray(crmData)) {\n  crmData.forEach(lead => {\n    const key = lead.id || lead.email;\n    leadsMap.set(key, {\n      name: lead.name,\n      email: lead.email,\n      id: lead.id,\n      lastActivity: lead.lastActivity,\n      emailsOpened: 0,\n      visitedPricingPage: false,\n      socialEngagement: 0\n    });\n  });\n}\n\n// Process website logs\nif (Array.isArray(websiteLogs)) {\n  websiteLogs.forEach(log => {\n    const key = log.leadId || log.email;\n    if (leadsMap.has(key)) {\n      const lead = leadsMap.get(key);\n      if (log.page && log.page.includes('pricing')) {\n        lead.visitedPricingPage = true;\n      }\n    }\n  });\n}\n\n// Process email engagement\nif (Array.isArray(emailEngagement)) {\n  emailEngagement.forEach(engagement => {\n    const key = engagement.leadId || engagement.email;\n    if (leadsMap.has(key)) {\n      const lead = leadsMap.get(key);\n      lead.emailsOpened = engagement.emailsOpened || 0;\n      lead.socialEngagement = engagement.socialEngagement || 0;\n    }\n  });\n}\n\n// Calculate scores and assign recommended actions\nconst results = [];\nleadsMap.forEach(lead => {\n  let score = 0;\n  \n  // +30 if opened >2 emails\n  if (lead.emailsOpened > 2) {\n    score += 30;\n  }\n  \n  // +20 if visited pricing page\n  if (lead.visitedPricingPage) {\n    score += 20;\n  }\n  \n  // +10 if social engagement >1\n  if (lead.socialEngagement > 1) {\n    score += 10;\n  }\n  \n  // -20 if inactive >10 days\n  if (lead.lastActivity) {\n    const daysSinceActivity = Math.floor((Date.now() - new Date(lead.lastActivity).getTime()) / (1000 * 60 * 60 * 24));\n    if (daysSinceActivity > 10) {\n      score -= 20;\n    }\n  }\n  \n  // Assign recommended action\n  let recommendedAction;\n  if (score >= 60) {\n    recommendedAction = 'contact';\n  } else if (score >= 30) {\n    recommendedAction = 'nurture';\n  } else {\n    recommendedAction = 'drop';\n  }\n  \n  results.push({\n    name: lead.name,\n    score: score,\n    recommendedAction: recommendedAction\n  });\n});\n\nreturn results.map(item => ({ json: item }));"
+      },
+      "id": "1b7634e8-0d49-4230-8251-f5c5fce2bbc7",
+      "name": "Merge and Calculate Lead Scores",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "score",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3abe84e3-c881-49b6-8ea2-048aa5775536",
+      "name": "Sort by Score",
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        208,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Lead Scoring & Prioritization Engine\n\nThis workflow runs daily at 9 AM to:\n• Collect data from 3 sources (CRM, website, email)\n• Calculate lead scores (0-100)\n• Prioritize leads for sales team\n• Output sorted list with recommended actions",
+        "height": 168,
+        "width": 400,
+        "color": 4
+      },
+      "id": "42e1fd61-203d-4a74-a6a8-da6367f5bb4e",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Data Sources:\n\n1. CRM Data - Lead profiles and last activity dates\n2. Website Logs - Page visits (especially pricing page)\n3. Email Engagement - Opens and social interactions\n\nAll three sources are fetched in parallel for efficiency",
+        "height": 260,
+        "width": 350,
+        "color": 4
+      },
+      "id": "2b2d83e0-a8af-4c79-863a-427623602569",
+      "name": "Data Collection",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        48,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Scoring Algorithm:\n\n+30 points: Opened >2 emails\n+20 points: Visited pricing page\n+10 points: Social engagement >1\n-20 points: Inactive >10 days\n\nRecommended Actions:\n• Score ≥60: Contact (hot lead)\n• Score ≥30: Nurture (warm lead)\n• Score <30: Drop (cold lead)",
+        "height": 220,
+        "width": 350,
+        "color": 4
+      },
+      "id": "70171682-065b-47ed-bb8e-63518eb1f700",
+      "name": "Scoring Logic",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Final Output:\n\nSorted list (highest score first) with:\n• name - Lead name\n• score - Calculated score (0-100)\n• recommendedAction - contact/nurture/drop\n\nReady for CRM import or sales team review",
+        "height": 180,
+        "width": 350,
+        "color": 6
+      },
+      "id": "cae8f427-db22-40f6-ae60-a334bfadbb0c",
+      "name": "Output Format",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Credentials Required:\n\nIf your API endpoints require authentication:\n\n1. Click on each HTTP Request node (Get CRM Data, Get Website Interaction Logs, Get Email Engagement Data)\n\n2. Scroll to \"Authentication\" section\n\n3. Select authentication type:\n   • Basic Auth\n   • Header Auth\n   • OAuth2\n   • API Key\n\n4. Click \"Create New Credential\" and enter your API credentials\n\n5. Save and test the connection\n\nNote: Each API may require different authentication methods",
+        "height": 456,
+        "width": 400,
+        "color": 2
+      },
+      "id": "e4775934-35c8-4e61-b604-93172f4b1d38",
+      "name": "Credentials Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1152,
+        48
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Get CRM Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Website Interaction Logs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Email Engagement Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get CRM Data": {
+      "main": [
+        [
+          {
+            "node": "Merge and Calculate Lead Scores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Website Interaction Logs": {
+      "main": [
+        [
+          {
+            "node": "Merge and Calculate Lead Scores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Email Engagement Data": {
+      "main": [
+        [
+          {
+            "node": "Merge and Calculate Lead Scores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge and Calculate Lead Scores": {
+      "main": [
+        [
+          {
+            "node": "Sort by Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f93d839c-4d1a-4949-afdf-ede15f8fcdca",
+  "meta": {
+    "instanceId": "0727709ce9c4fed2c7a65217b4b213d4418d031d787a906d13bd54be19b3299f"
+  },
+  "id": "lyQjRzCqmKrq2ZEV",
+  "tags": []
+}
